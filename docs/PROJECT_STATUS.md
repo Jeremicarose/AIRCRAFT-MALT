@@ -1,6 +1,9 @@
 # Project Status
 
-Status date: 2026-09-21
+Status date: 2026-11-27 (original matrix: 2026-09-21)
+
+The [27 November 2026 evidence manifest](release/evidence-manifest-2026-11-27.md)
+reconciles current and historical claims for the cleanup release candidate.
 
 `COMPLETE` means the repository implementation and its local verification are
 complete. It does not mean independently audited, deployed to mainnet, or
@@ -15,15 +18,15 @@ validated by external users.
 | V2 record and lifecycle validation | COMPLETE | Rust/Python/TypeScript enforce strict schema, exact sequence, terminal revoke, and `u64` bounds | No protocol change should occur without a new corpus/version review |
 | Indexer discovery | COMPLETE | Cursor-exhaustive pagination, script binding, provenance, duplicate quarantine, and historical revoked filtering are tested in Python and TypeScript | Live RPC behavior remains an external service dependency |
 | Cross-language corpus | COMPLETE | Corpus version 2 passes 171 Rust/Python/TypeScript assertions across 57 record, identity, Type ID, creation, transition, script, and discovery cases | Add vectors only when protocol scope changes |
-| TypeScript SDK | COMPLETE | 72 tests cover codec, cursor-exhaustive discovery and history, Type ID, immutable deployment binding and binary preflight, mutable-deployment write rejection, CCC-signer lifecycle assembly, the complete documented journey, and public package metadata | Claim the npm scope and approve the first protected release |
+| TypeScript SDK | COMPLETE | 72 tests cover codec, cursor-exhaustive discovery and history, Type ID, immutable deployment binding and binary preflight, mutable-deployment write rejection, CCC-signer lifecycle assembly, the complete documented journey, and public package metadata | Claim the npm scope and approve the first protected release; `@aircraft-malt/registry-v2@0.1.0` currently returns 404 |
 | Historical CKB testnet lifecycle | COMPLETE | Frozen 2026-07-30 create-update-transfer-revoke and seven rejected attacks pass the offline verifier | Evidence is historical and uses the older tooling |
 | Fresh immutable testnet lifecycle | COMPLETE | The CKB CLI-signed `data1` deployment, create, update, transfer, revoke, seven rejected attacks, source-review linkage, local CI, and 100 live-chain checks are preserved without private keys | GitHub CI provenance and independent review are still required for a stable release, but not for the factual testnet lifecycle claim |
 | Browser/SDK-driven lifecycle | BLOCKED | The SDK and browser journey use the fresh immutable deployment and mutable deployments still fail closed | Connect a funded CCC testnet wallet and approve a new create-update-transfer-revoke rehearsal; no SDK-driven transaction is claimed yet |
 | MLAT reference software | PARTIAL | Full 205-test repository Python suite passes; strict live gates and evidence verifier exist | Physical synchronized receiver run and independent reference data are absent |
 | Operator frontend | PARTIAL | The shell starts on the Receiver Registry, keeps the selected receiver visible before owner actions, excludes malformed Registry identities from MLAT, preserves aircraft-receiver return context, and uses the SDK for lifecycle actions; 24 unit tests, type checking, a 17-route Node 22 build, and all 13 browser checks pass in public CI | Complete a funded wallet-signed browser run |
-| Review evidence for current source | COMPLETE | `evidence/registry-v2-review-2026-09-18-v2-final` is bound to commit `e92a341` and tree `adf6401`; it includes 16 stages, 57 conformance cases, exact binary hashes, 13 clean browser checks, and the successful public CI run/job/artifact identifiers | Independent security review remains external to repository evidence |
+| Review evidence for current source | COMPLETE for `e92a341` | `evidence/registry-v2-review-2026-09-18-v2-final` is bound to commit `e92a341` and tree `adf6401`; it includes 16 stages, 57 conformance cases, exact binary hashes, 13 clean browser checks, and the successful public CI run/job/artifact identifiers | Saved CI artifacts have a recorded 18 October 2026 expiry; this is not cleanup-release provenance. Independent security review remains external to repository evidence |
 | Pilot materials | PARTIAL | Browser workflow, readiness gate, owner/coordinator tasks, feedback form, evidence template, proposal, and recruitment research exist | Consent materials, a maintainer wallet rehearsal, recruitment, and observed sessions remain |
-| Security/release baseline | PARTIAL | CodeQL, dependency review, SBOM, attestations, locked dependencies, MIT license, protected general release, and protected provenance-backed SDK release workflows exist | The npm organization and first package release need maintainer approval; workflows need a public green run; independent audit is absent; one low upstream npm advisory remains |
+| Security/release baseline | PARTIAL | CodeQL, dependency review, SBOM, attestations, locked dependencies, MIT license, protected general release, and protected provenance-backed SDK release workflows exist | npm scope and first package release need maintainer approval; package lookup is 404; workflows need a public green run; PR #10 has 8 high and 5 medium open CodeQL alerts; independent audit is absent; one low upstream npm advisory remains |
 | Product demand | MISSING | No customer, partner, participant, revenue, or adoption evidence is claimed | Recruit and run the precommitted product-validation pilot |
 
 ## Verification on this tree
@@ -64,8 +67,10 @@ validated by external users.
   its missing GitHub CI record. The separate stable release gate also requires
   a final release manifest and tag, independent review, and a healthy public
   deployment.
-The source-bound bundle records local clean-tree results. Public Repository CI,
-Registry V2 Security, and Security/Supply Chain runs also passed for `e92a341`.
+The source-bound bundle records local clean-tree results. Public CI passed for
+`e92a341`; later HEAD run `35846693547` failed at toolchain installation and is
+not release evidence. Cleanup-local results are recorded in the
+[verification log](release/verification-log-2026-11-27.md).
 
 ## Claim boundaries
 
@@ -78,16 +83,22 @@ Registry V2 Security, and Security/Supply Chain runs also passed for `e92a341`.
 - The testnet contract is unaudited. Nothing in this repository is an
   air-traffic-control or aviation-safety service.
 - The TypeScript SDK is configured as a public package, but cannot be installed
-  from npm until the maintainer claims the scope and approves its first release.
+  from npm until the maintainer claims the scope and approves its first release;
+  the current registry lookup returns 404.
 
 ## External blockers
 
 - A browser/SDK lifecycle needs a connected funded CCC wallet and explicit
   approvals from the current and recipient owners.
-- The immutable deployment bundle needs GitHub CI provenance, a release-time live
+- The immutable deployment bundle needs a GitHub CI record, a release-time live
   recheck, and independent review attesting the exact deployed binary hashes.
+  The cleanup branch patches the toolchain install conflict but still needs a
+  public green rerun.
 - The first npm release needs ownership of the `aircraft-malt` npm scope and a
-  maintainer-approved `npm-release` environment run.
+  maintainer-approved `npm-release` environment run; see the
+  [wallet/npm plan](release/wallet-npm-plan.md).
+- PR #10 must not be merged as-is; see the
+  [disposition](release/pr-10-disposition.md).
 - A physical MLAT trial needs at least four receivers on qualified common clocks
   plus aligned independent aircraft reference data.
 - Product validation needs consenting receiver operators and network

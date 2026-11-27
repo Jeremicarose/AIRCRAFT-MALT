@@ -9,6 +9,12 @@ capture authoritative.
 Evidence does not replace an independent security audit or prove physical-world
 metadata.
 
+## Reconciliation for the 27 November 2026 cleanup
+
+The [public evidence manifest](docs/release/evidence-manifest-2026-11-27.md)
+separates current, historical, and unsupported claims for the cleanup release
+candidate. It does not add new evidence or rewrite historical bundles.
+
 ## Current Source-Bound Review Bundle
 
 Path: `evidence/registry-v2-review-2026-09-18-v2-final`
@@ -32,7 +38,10 @@ passed for the exact source commit. Its `frontend-browser` job built the
 production application, passed the complete browser/accessibility suite, and
 published `browser-qa-e92a341e01c2637bfaf8e218f748c33bab81e0cf`. The bundle
 stores checksum-covered CI metadata so the offline verifier can bind that run,
-job, and artifact to the same source SHA.
+job, and artifact to the same source SHA. The saved metadata records a 18
+October 2026 artifact expiry, so those artifacts are historical metadata and
+are not re-downloadable now. This provenance applies to `e92a341`, not to the
+cleanup release candidate or [PR #10](docs/release/pr-10-disposition.md).
 
 ## Historical Source-Bound Review Bundle
 
@@ -47,9 +56,12 @@ review candidate.
 
 Path: `evidence/registry-v2-testnet-2026-09-11-data1-final`
 
-Status: immutable `data1` deployment and signed CKB CLI lifecycle verified from
-saved evidence and the public CKB testnet RPC. Local CI now rebuilds the exact
-deployed binary and passes. GitHub CI provenance and independent review are
+Status: immutable `data1` deployment and CKB CLI-signed lifecycle verified from
+saved evidence and the public CKB testnet RPC. The bundle records
+`github_ci: null`; it does not contain GitHub CI provenance. The separate
+source-bound review bundle records CI success for `e92a341`, and the cleanup
+branch locally rebuilds the exact deployed binary hash, but neither substitutes
+for a green public provenance run on the release commit. Independent review is
 still missing.
 
 It contains the exact hardened contract binary, deployment and lifecycle
@@ -155,16 +167,18 @@ expanding its claim scope.
 
 ## Missing Evidence
 
-- independent Registry V2 audit report
-- funded CCC browser/TypeScript-SDK lifecycle
-- public GitHub CI provenance for the final source revision
+- independent fixed-scope review quote and report for the exact deployed binary
+- public GitHub CI provenance for the cleanup release commit, including a green
+  `deployed-binary-provenance` job
+- funded CCC browser/TypeScript-SDK lifecycle with real transaction hashes
+- npm scope claim and successful protected first release with attestations
+- verified target-host deployment, monitoring, backup restore, and rollback
 - generalized physical-infrastructure integration
 - synchronized physical four-receiver MLAT input
 - aligned trusted reference dataset
 - statistically useful live reliability window
-- disaster recovery and rollback exercise
-- mainnet deployment
-- signed release/SBOM/provenance attestations
+- mainnet deployment (out of scope for this funding request)
+- signed release/SBOM/provenance attestations for the final tag
 
 ## Adding Evidence
 
