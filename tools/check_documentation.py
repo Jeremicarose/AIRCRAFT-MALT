@@ -23,6 +23,7 @@ SKIP_DIRECTORY_NAMES = {
 }
 SKIP_TREES = {
     Path(".pytest_cache"),
+    Path("artifacts"),
     Path("ckb-cli"),
     Path("data"),
     Path("deploy"),

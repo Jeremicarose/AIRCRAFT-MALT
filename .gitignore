@@ -1,4 +1,5 @@
 __pycache__/
+.DS_Store
 *.py[cod]
 .pytest_cache/
 .mypy_cache/
@@ -7,6 +8,8 @@ __pycache__/
 htmlcov/
 
 .env
+.env.*
+!.env.example
 ckb-cli/
 data/
 deploy/
@@ -27,6 +30,7 @@ sdk/typescript/node_modules/
 sdk/typescript/dist/
 reference/mlat/frontend/out/
 reference/mlat/frontend/.vercel/
+reference/mlat/frontend/.generated/
 /frontend/
 *.tsbuildinfo
 *.local.json

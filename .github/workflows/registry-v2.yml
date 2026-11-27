@@ -98,15 +98,43 @@ jobs:
         env:
           HOMEBREW_NO_AUTO_UPDATE: 1
         run: |
-          brew version-install riscv64-elf-binutils@2.46.0
-          brew version-install riscv64-elf-gcc@16.1.0
+          # A plain `brew version-install gcc@16.1.0` pulls its unversioned
+          # riscv64-elf-binutils dependency and tries to link 2.47 binaries over
+          # the already-linked 2.46.0 ones. Extract both exact versions into one
+          # local tap and rewrite GCC's dependency to the pinned formula so the
+          # rebuilt contract keeps the deployed toolchain bytes.
+          brew tap-new --no-git mlat/deployment
+          brew extract riscv64-elf-binutils mlat/deployment --version=2.46.0
+          brew extract riscv64-elf-gcc mlat/deployment --version=16.1.0
+          GCC_FORMULA="$(find "$(brew --repository mlat/deployment)" -type f \
+            -name 'riscv64-elf-gcc*16.1.0*.rb' -print -quit)"
+          test -n "${GCC_FORMULA}"
+          python3 - "${GCC_FORMULA}" <<'PY'
+          from pathlib import Path
+          import sys
+
+          path = Path(sys.argv[1])
+          source = path.read_text(encoding="utf-8")
+          old = 'depends_on "riscv64-elf-binutils"'
+          new = 'depends_on "mlat/deployment/riscv64-elf-binutils@2.46.0"'
+          if old not in source:
+              raise SystemExit("GCC formula no longer has the expected binutils dependency")
+          path.write_text(source.replace(old, new), encoding="utf-8")
+          PY
+          brew trust --formula mlat/deployment/riscv64-elf-binutils@2.46.0
+          brew trust --formula mlat/deployment/riscv64-elf-gcc@16.1.0
+          brew install mlat/deployment/riscv64-elf-gcc@16.1.0
       - name: Rebuild the deployed contract from clean source
         run: |
-          GCC_PREFIX="$(brew --prefix riscv64-elf-gcc@16.1.0)"
-          BINUTILS_PREFIX="$(brew --prefix riscv64-elf-binutils@2.46.0)"
+          GCC_PREFIX="$(brew --prefix mlat/deployment/riscv64-elf-gcc@16.1.0)"
+          BINUTILS_PREFIX="$(brew --prefix mlat/deployment/riscv64-elf-binutils@2.46.0)"
           export CC_riscv64imac_unknown_none_elf="${GCC_PREFIX}/bin/riscv64-elf-gcc"
           export AR_riscv64imac_unknown_none_elf="${BINUTILS_PREFIX}/bin/riscv64-elf-ar"
           test "$("${CC_riscv64imac_unknown_none_elf}" -dumpfullversion)" = "16.1.0"
+          AS_PATH="$("${CC_riscv64imac_unknown_none_elf}" -print-prog-name=as)"
+          python3 -c 'from pathlib import Path; import sys; assert Path(sys.argv[1]).resolve() == Path(sys.argv[2]).resolve()' \
+            "${AS_PATH}" "${BINUTILS_PREFIX}/bin/riscv64-elf-as"
+          "${AS_PATH}" --version
           "${BINUTILS_PREFIX}/bin/riscv64-elf-ld" --version
           rustc -vV
           cargo -V
