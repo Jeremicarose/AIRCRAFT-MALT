@@ -70,6 +70,7 @@ export default class BrowserEvidenceReporter {
     };
     const output = path.resolve(process.cwd(), this.outputFile);
     mkdirSync(path.dirname(output), { recursive: true });
+    // codeql[js/insecure-temporary-file] Public evidence artifact at an explicitly configured path, not a secret temp file.
     writeFileSync(output, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
   }
 }

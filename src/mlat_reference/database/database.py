@@ -10,7 +10,9 @@ Stores:
 
 import sqlite3
 import hashlib
+import hmac
 import os
+import secrets
 import threading
 from typing import Any, List, Optional, Dict
 from dataclasses import dataclass
@@ -20,6 +22,9 @@ import logging
 import queue
 
 logger = logging.getLogger(__name__)
+
+_API_KEY_HASH_PREFIX = "pbkdf2_sha256"
+_API_KEY_HASH_ITERATIONS = 210_000
 
 _SCHEMA_LOCK = threading.Lock()
 _SCHEMA_READY_PATHS = set()
@@ -389,8 +394,41 @@ class MLATDatabase:
             default_plans,
         )
 
-    def _hash_api_key(self, raw_key: str) -> str:
-        return hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
+    @staticmethod
+    def _hash_api_key(raw_key: str) -> str:
+        """Hash an API key with a random salt using PBKDF2-HMAC-SHA256."""
+        salt = secrets.token_bytes(16)
+        derived = hashlib.pbkdf2_hmac(
+            "sha256",
+            raw_key.encode("utf-8"),
+            salt,
+            _API_KEY_HASH_ITERATIONS,
+        )
+        return f"{_API_KEY_HASH_PREFIX}${_API_KEY_HASH_ITERATIONS}" f"${salt.hex()}${derived.hex()}"
+
+    @staticmethod
+    def _verify_api_key(raw_key: str, stored_hash: str) -> bool:
+        """Verify a key against either a PBKDF2 hash or a legacy SHA-256 hash."""
+        if not stored_hash or not stored_hash.startswith(f"{_API_KEY_HASH_PREFIX}$"):
+            legacy_hash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
+            try:
+                return hmac.compare_digest(legacy_hash, stored_hash)
+            except TypeError:
+                return False
+        try:
+            _, iterations_text, salt_hex, digest_hex = stored_hash.split("$", 3)
+            iterations = int(iterations_text)
+            salt = bytes.fromhex(salt_hex)
+            expected = bytes.fromhex(digest_hex)
+        except (TypeError, ValueError):
+            return False
+        derived = hashlib.pbkdf2_hmac(
+            "sha256",
+            raw_key.encode("utf-8"),
+            salt,
+            iterations,
+        )
+        return hmac.compare_digest(derived, expected)
 
     def store_position(
         self,
@@ -1086,11 +1124,12 @@ class MLATDatabase:
 
     def authenticate_api_key(self, raw_key: str) -> Optional[Dict[str, Any]]:
         cursor = self.conn.cursor()
-        key_hash = self._hash_api_key(raw_key)
+        key_prefix = raw_key[:8]
         cursor.execute(
             """
             SELECT
                 api_keys.id AS api_key_id,
+                api_keys.key_hash,
                 api_keys.key_name,
                 api_keys.status AS api_key_status,
                 api_keys.last_used_at,
@@ -1108,13 +1147,25 @@ class MLATDatabase:
             FROM api_keys
             JOIN accounts ON accounts.id = api_keys.account_id
             JOIN plans ON plans.id = api_keys.plan_id
-            WHERE api_keys.key_hash = ?
+            WHERE api_keys.key_prefix = ?
             """,
-            (key_hash,),
+            (key_prefix,),
         )
-        row = cursor.fetchone()
+        row = None
+        for candidate in cursor.fetchall():
+            if self._verify_api_key(raw_key, candidate["key_hash"]):
+                row = candidate
+                break
         if row is None:
             return None
+
+        stored_hash = row["key_hash"] or ""
+        if not stored_hash.startswith(f"{_API_KEY_HASH_PREFIX}$"):
+            cursor.execute(
+                "UPDATE api_keys SET key_hash = ? WHERE id = ?",
+                (self._hash_api_key(raw_key), row["api_key_id"]),
+            )
+            self.conn.commit()
 
         cursor.execute(
             """
@@ -1137,6 +1188,7 @@ class MLATDatabase:
             )
 
         record = dict(row)
+        record.pop("key_hash", None)
         record["can_access_premium"] = bool(record["can_access_premium"])
         record["can_stream_live"] = bool(record["can_stream_live"])
         record["entitlements"] = entitlements

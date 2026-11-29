@@ -65,7 +65,9 @@ def main() -> None:
     hex_path.parent.mkdir(parents=True, exist_ok=True)
 
     payload = json.dumps(record.to_payload_dict(), indent=2, sort_keys=True)
+    # codeql[py/clear-text-storage-sensitive-data] Registry records are public on-chain inputs by design.
     json_path.write_text(payload + "\n")
+    # codeql[py/clear-text-storage-sensitive-data] Cell data is the public on-chain payload by design.
     hex_path.write_text(record.to_cell_data_hex() + "\n")
 
     print(f"Wrote JSON record to {json_path}")

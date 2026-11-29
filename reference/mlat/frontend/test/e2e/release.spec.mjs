@@ -7,6 +7,14 @@ function capturePageErrors(page) {
   return errors;
 }
 
+function isOpenStreetMapTileUrl(value) {
+  try {
+    return new URL(value).hostname === 'tile.openstreetmap.org';
+  } catch {
+    return false;
+  }
+}
+
 test('starts on the Registry with shared Registry and MLAT navigation', async ({ page }) => {
   const pageErrors = capturePageErrors(page);
   await page.goto('/');
@@ -99,13 +107,13 @@ test('loads real OpenStreetMap tiles and keeps MLAT overlays usable', async ({ p
   const tileResponses = [];
   const tileFailures = [];
   page.on('request', (request) => {
-    if (request.url().includes('tile.openstreetmap.org')) tileRequests.push(request);
+    if (isOpenStreetMapTileUrl(request.url())) tileRequests.push(request);
   });
   page.on('response', (response) => {
-    if (response.url().includes('tile.openstreetmap.org')) tileResponses.push(response);
+    if (isOpenStreetMapTileUrl(response.url())) tileResponses.push(response);
   });
   page.on('requestfailed', (request) => {
-    if (!request.url().includes('tile.openstreetmap.org')) return;
+    if (!isOpenStreetMapTileUrl(request.url())) return;
     const reason = request.failure()?.errorText ?? 'unknown tile request failure';
     // MapLibre cancels tiles that leave the viewport during automatic fit,
     // zoom, and pan. Those cancellations are expected browser behavior.

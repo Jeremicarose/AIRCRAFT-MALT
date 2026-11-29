@@ -57,7 +57,9 @@ run on the final commit.
 | Browser-wallet lifecycle | No funded CCC wallet transaction evidence; SDK tests use fake signers |
 | npm package | `@aircraft-malt/registry-v2@0.1.0` returns HTTP 404; scope not published |
 | PR #10 | Open draft, unmerged, oversized, with failing checks; see [PR #10 disposition](pr-10-disposition.md) |
+| Remote CodeQL alerts | 14 alerts remain open remotely; local risk reduction is recorded in the [29 November verification log](verification-log-2026-11-29.md) and awaits a public rescan |
 | Physical MLAT validation | No synchronized four-receiver run, surveyed geometry, qualified clocks, or aligned reference truth |
+| Product demand and revenue | No customer, participant, or adoption evidence; see the [product reality and economics analysis](../product/product-reality-and-economics-2026-11-29.md) |
 
 ## Interpretation for the funding request
 
@@ -68,5 +70,8 @@ but it does **not** support claims of audit completion, mainnet readiness,
 browser-wallet operation, npm availability, external adoption, or physical
 aviation validation.
 
-See [release gates](../production-readiness/release-checklist.md) and the
-[wallet/npm plan](wallet-npm-plan.md) for the remaining actions.
+See [release gates](../production-readiness/release-checklist.md), the
+[wallet/npm plan](wallet-npm-plan.md), the
+[fixed-scope review RFP](../funding/registry-v2-review-rfp-2026-11-29.md), and
+the [product reality and economics analysis](../product/product-reality-and-economics-2026-11-29.md)
+for the remaining actions and the bounded monetization hypothesis.

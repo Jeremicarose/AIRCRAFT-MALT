@@ -1551,8 +1551,8 @@ def get_recent_positions():
     try:
         seconds = _positive_int_query("seconds", 60)
         limit = _positive_int_query("limit", 100)
-    except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
+    except ValueError:
+        return jsonify({"error": "Invalid query parameters"}), 400
     seconds = min(seconds, access["max_history_seconds"])
     if limit > 100 and not access.get("can_access_premium", False):
         return (
@@ -1633,8 +1633,8 @@ def get_aircraft_track(aircraft_id: str):
         start_time = _optional_finite_float_query("start_time")
         end_time = _optional_finite_float_query("end_time")
         limit = _positive_int_query("limit", default_limit)
-    except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
+    except ValueError:
+        return jsonify({"error": "Invalid query parameters"}), 400
     if limit > 250 and not access.get("can_access_premium", False):
         return jsonify({"error": "Premium plan required for deep track history"}), 403
     if limit > 5000:
@@ -1797,8 +1797,8 @@ def cleanup_old_data():
 
     try:
         days = _parse_cleanup_days()
-    except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
+    except ValueError:
+        return jsonify({"error": "Invalid request body"}), 400
 
     get_db().cleanup_old_data(days=days)
     return jsonify(
