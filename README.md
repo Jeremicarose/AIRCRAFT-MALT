@@ -1,4 +1,4 @@
-> **Engineering portfolio note:** This repo shows my protocol-engineering work: a Rust/CKB-VM type script, cross-language conformance vectors, and signed testnet evidence. [View full profile](https://github.com/Jeremicarose).
+> **Engineering portfolio note:** This repo shows my protocol-engineering work: a Rust/CKB-VM type script, cross-language conformance vectors, and signed testnet evidence. It was built during CKBuilders, where my contract was extended by 4 months following this work. [View full profile](https://github.com/Jeremicarose).
 
 # CKB Registry V2
 
