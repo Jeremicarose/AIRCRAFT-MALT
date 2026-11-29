@@ -1,3 +1,5 @@
+> **Engineering portfolio note:** This repo shows my protocol-engineering work: a Rust/CKB-VM type script, cross-language conformance vectors, and signed testnet evidence. [View full profile](https://github.com/Jeremicarose).
+
 # CKB Registry V2
 
 CKB Registry V2 is a verifiable identity and lifecycle registry for physical
