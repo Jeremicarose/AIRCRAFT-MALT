@@ -1,0 +1,59 @@
+# Local verification and public CI log — 30 November 2026
+
+Scope: push of `cleanup/dao-evidence-2026-11-27`, public CI triage, PR #10
+replacement, dependency security remediation, outreach/DAO drafts, and local
+generated-file cleanup. This log extends the
+[29 November verification log](verification-log-2026-11-29.md).
+
+## Actions performed
+
+| Action | Result |
+|---|---|
+| Push cleanup branch | `690b690` pushed to `origin/cleanup/dao-evidence-2026-11-27` |
+| Public CI (push event) | `Registry V2 Security` and `Security And Supply Chain` started; `Repository CI` failed at `npm audit --audit-level=moderate` in `reference/mlat/frontend` |
+| PR #10 | Commented with disposition rationale and closed; not merged |
+| Replacement PR | [PR #11](https://github.com/Jeremicarose/AIRCRAFT-MALT/pull/11) opened from the cleanup branch |
+| Outreach and DAO drafts | Written as drafts only; no reviewer/customer contacted, no proposal posted |
+| Local cleanup | 33 cache directories (~525 MiB), stale `.next-runtime` (~473 MiB), and 40 artifact directories plus 1,336 files (~2.96 GiB) removed; see [cleanup log](local-cleanup-log-2026-11-30.md) |
+
+## CI failure diagnosis and fix
+
+`Repository CI` run `46360696957` failed before any source or build step:
+`npm audit --audit-level=moderate` exited 1 in `reference/mlat/frontend`.
+
+Reproduced locally. Two classes of finding:
+
+1. Lockfile-pinned transitive packages (`bitcoinjs-lib` 7.0.1,
+   `follow-redirects` 1.16.0, `source-map-js` 1.2.1, `bip174` 3.0.0,
+   `uint8array-tools` 0.0.9, `varuint-bitcoin` 2.0.0) were fixable without
+   changing declared ranges. `npm audit fix` updated them in `package-lock.json`.
+2. Exact pinned `next@16.3.4` carried critical advisories (RCE in `next/og`,
+   image-optimization SSRF/RCE, cache poisoning, metadata disclosure) and
+   `sharp@0.35.4` carried a high librsvg advisory. Both pins were raised to
+   `next@16.4.6` and `sharp@0.35.6`, the versions named by npm audit.
+
+The `elliptic` advisory chain remains at low severity and is documented in
+`SECURITY.md`. npm's suggested fix is a breaking `@ckb-ccc` downgrade, so it was
+not forced.
+
+## Re-verification after fix
+
+| Check | Command | Result |
+|---|---|---|
+| Frontend audit | `npm audit --audit-level=moderate` in `reference/mlat/frontend` | exit 0; 21 low-severity advisories remain, below the gate threshold |
+| Frontend unit tests | `npm test` | 24 passed |
+| Frontend production build | `npm run build` | pass; all 17 routes generated |
+| Frontend type check | `npm run typecheck` | pass |
+| SDK audit | `npm audit --audit-level=moderate` in `sdk/typescript` | exit 0; 4 low-severity advisories remain |
+| SDK tests | `npm test` in `sdk/typescript` | 72 passed |
+| Documentation links | `.venv/bin/python tools/check_documentation.py` | pass; 115 Markdown files |
+| Whitespace | `git diff --check` | pass |
+
+`reference/mlat/frontend/AGENTS.md` remains unchanged. The Next.js testing guide
+in `node_modules/next/dist/docs/` was consulted before frontend changes.
+
+## Not performed
+
+No wallet connection or signature, transaction broadcast, npm scope claim or
+publish, deployment, reviewer/customer contact, or DAO proposal filing was
+performed. Public CI green status is pending the repush of the dependency fix.
