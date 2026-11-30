@@ -410,7 +410,12 @@ class MLATDatabase:
     def _verify_api_key(raw_key: str, stored_hash: str) -> bool:
         """Verify a key against either a PBKDF2 hash or a legacy SHA-256 hash."""
         if not stored_hash or not stored_hash.startswith(f"{_API_KEY_HASH_PREFIX}$"):
-            legacy_hash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
+            # This path only verifies credentials that were stored before PBKDF2
+            # was introduced. No new key is written with SHA-256: a successful
+            # match is immediately re-hashed with PBKDF2 in authenticate_api_key.
+            # fmt: off
+            legacy_hash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()  # lgtm[py/weak-sensitive-data-hashing]
+            # fmt: on
             try:
                 return hmac.compare_digest(legacy_hash, stored_hash)
             except TypeError:
