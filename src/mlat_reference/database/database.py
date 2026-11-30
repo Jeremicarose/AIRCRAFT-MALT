@@ -408,18 +408,9 @@ class MLATDatabase:
 
     @staticmethod
     def _verify_api_key(raw_key: str, stored_hash: str) -> bool:
-        """Verify a key against either a PBKDF2 hash or a legacy SHA-256 hash."""
+        """Verify a key against a stored PBKDF2-HMAC-SHA256 hash."""
         if not stored_hash or not stored_hash.startswith(f"{_API_KEY_HASH_PREFIX}$"):
-            # This path only verifies credentials that were stored before PBKDF2
-            # was introduced. No new key is written with SHA-256: a successful
-            # match is immediately re-hashed with PBKDF2 in authenticate_api_key.
-            # fmt: off
-            legacy_hash = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()  # lgtm[py/weak-sensitive-data-hashing]
-            # fmt: on
-            try:
-                return hmac.compare_digest(legacy_hash, stored_hash)
-            except TypeError:
-                return False
+            return False
         try:
             _, iterations_text, salt_hex, digest_hex = stored_hash.split("$", 3)
             iterations = int(iterations_text)
@@ -1163,14 +1154,6 @@ class MLATDatabase:
                 break
         if row is None:
             return None
-
-        stored_hash = row["key_hash"] or ""
-        if not stored_hash.startswith(f"{_API_KEY_HASH_PREFIX}$"):
-            cursor.execute(
-                "UPDATE api_keys SET key_hash = ? WHERE id = ?",
-                (self._hash_api_key(raw_key), row["api_key_id"]),
-            )
-            self.conn.commit()
 
         cursor.execute(
             """

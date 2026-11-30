@@ -62,6 +62,14 @@ remapping in the opposite direction changes the SHA, while the no-op remap on
 this machine still yields `087a8b19…ce0465`. The byte check now prints both
 expected and actual hashes for future diagnosis.
 
+Code scanning on PR #11 reported one high-severity alert on the legacy
+SHA-256 API-key verification path added on 29 November. An inline suppression
+was not honored by this CodeQL configuration, so the legacy path was removed
+instead: `_verify_api_key` now accepts only PBKDF2-HMAC-SHA256 hashes, and the
+unreachable upgrade block was deleted. There is no deployed key or customer to
+preserve compatibility for; the fail-closed behavior is safer. The
+29 November log remains a historical record of the earlier change.
+
 A second public `Repository CI` run (`46363525940`) failed one structural test:
 `tests/test_release_readiness.py` asserted the old versioned formula names
 (`riscv64-elf-binutils@2.46.0`, `riscv64-elf-gcc@16.1.0`) that the bottle-based
