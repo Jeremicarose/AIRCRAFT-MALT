@@ -10,7 +10,7 @@ generated-file cleanup. This log extends the
 | Action | Result |
 |---|---|
 | Push cleanup branch | `690b690` pushed to `origin/cleanup/dao-evidence-2026-11-27` |
-| Public CI (push event) | `Registry V2 Security` and `Security And Supply Chain` started; `Repository CI` failed at `npm audit --audit-level=moderate` in `reference/mlat/frontend` |
+| Public CI (push event) | `Registry V2 Security` and `Security And Supply Chain` started; `Repository CI` failed at `npm audit --audit-level=moderate` in `reference/mlat/frontend`; `deployed-binary-provenance` failed while source-building GCC 16.1.0 from a stripped `brew extract` formula |
 | PR #10 | Commented with disposition rationale and closed; not merged |
 | Replacement PR | [PR #11](https://github.com/Jeremicarose/AIRCRAFT-MALT/pull/11) opened from the cleanup branch |
 | Outreach and DAO drafts | Written as drafts only; no reviewer/customer contacted, no proposal posted |
@@ -36,6 +36,21 @@ The `elliptic` advisory chain remains at low severity and is documented in
 `SECURITY.md`. npm's suggested fix is a breaking `@ckb-ccc` downgrade, so it was
 not forced.
 
+## Provenance job diagnosis and fix
+
+`Registry V2 Security` run `46360696906` failed in
+`deployed-binary-provenance` during `make all-gcc`. `brew extract` renames the
+formula to a versioned class and **strips the bottle stanza**, so CI was
+compiling GCC from source instead of pouring the published Homebrew bottle.
+The locally installed toolchain receipts show `built_as_bottle: true` from
+`homebrew/core` for binutils 2.46.0 and GCC 16.1.0.
+
+The job now fetches those two exact homebrew-core formula revisions
+(`41e1592` and `09710d2`, checksum-pinned), preserves their bottle stanzas in a
+local tap, pins GCC's binutils dependency to the same tap, and installs with
+`brew install --force-bottle`. This avoids both the previous unversioned
+binutils 2.47 link conflict and the source-build failure.
+
 ## Re-verification after fix
 
 | Check | Command | Result |
@@ -46,6 +61,8 @@ not forced.
 | Frontend type check | `npm run typecheck` | pass |
 | SDK audit | `npm audit --audit-level=moderate` in `sdk/typescript` | exit 0; 4 low-severity advisories remain |
 | SDK tests | `npm test` in `sdk/typescript` | 72 passed |
+| Pinned toolchain rebuild | `make clean && make build` with GCC 16.1.0 / binutils 2.46.0 | binary SHA-256 `087a8b19ca99170d8d1e8c018b749259ce067ad3cb1cc8cef3b4a490ccae0465`, matching the immutable deployment |
+| Workflow YAML | Ruby `YAML.safe_load` on `registry-v2.yml` | pass |
 | Documentation links | `.venv/bin/python tools/check_documentation.py` | pass; 115 Markdown files |
 | Whitespace | `git diff --check` | pass |
 

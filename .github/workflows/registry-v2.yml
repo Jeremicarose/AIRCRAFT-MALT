@@ -98,36 +98,45 @@ jobs:
         env:
           HOMEBREW_NO_AUTO_UPDATE: 1
         run: |
-          # A plain `brew version-install gcc@16.1.0` pulls its unversioned
-          # riscv64-elf-binutils dependency and tries to link 2.47 binaries over
-          # the already-linked 2.46.0 ones. Extract both exact versions into one
-          # local tap and rewrite GCC's dependency to the pinned formula so the
-          # rebuilt contract keeps the deployed toolchain bytes.
+          # `brew extract` strips the bottle stanza and renames the formula,
+          # which forces a fragile source build of GCC on CI. The deployed
+          # binary was produced by the published homebrew-core bottles for
+          # binutils 2.46.0 and GCC 16.1.0, so pin those exact formula
+          # revisions (bottle stanzas intact) in one local tap and pour the
+          # bottles. Rewriting GCC's dependency prevents an unversioned
+          # binutils 2.47 from being linked over the pinned 2.46.0.
           brew tap-new --no-git mlat/deployment
-          brew extract riscv64-elf-binutils mlat/deployment --version=2.46.0
-          brew extract riscv64-elf-gcc mlat/deployment --version=16.1.0
-          GCC_FORMULA="$(find "$(brew --repository mlat/deployment)" -type f \
-            -name 'riscv64-elf-gcc*16.1.0*.rb' -print -quit)"
-          test -n "${GCC_FORMULA}"
-          python3 - "${GCC_FORMULA}" <<'PY'
+          TAP_DIR="$(brew --repository mlat/deployment)/Formula"
+          curl -fsSL \
+            https://raw.githubusercontent.com/Homebrew/homebrew-core/41e1592/Formula/r/riscv64-elf-binutils.rb \
+            -o "${TAP_DIR}/riscv64-elf-binutils.rb"
+          curl -fsSL \
+            https://raw.githubusercontent.com/Homebrew/homebrew-core/09710d2/Formula/r/riscv64-elf-gcc.rb \
+            -o "${TAP_DIR}/riscv64-elf-gcc.rb"
+          printf '%s\n' \
+            'ab1f3d9c56edf870be01bebc5c8345f544599ad529d2e679a02a568b8ccd3ad4  riscv64-elf-binutils.rb' \
+            '54506f2876a1a6865fed3b9fc76f78a96c2497705f61a73297003ee450e45f20  riscv64-elf-gcc.rb' \
+            | (cd "${TAP_DIR}" && shasum -a 256 -c -)
+          python3 - "${TAP_DIR}/riscv64-elf-gcc.rb" <<'PY'
           from pathlib import Path
           import sys
 
           path = Path(sys.argv[1])
           source = path.read_text(encoding="utf-8")
           old = 'depends_on "riscv64-elf-binutils"'
-          new = 'depends_on "mlat/deployment/riscv64-elf-binutils@2.46.0"'
+          new = 'depends_on "mlat/deployment/riscv64-elf-binutils"'
           if old not in source:
               raise SystemExit("GCC formula no longer has the expected binutils dependency")
           path.write_text(source.replace(old, new), encoding="utf-8")
           PY
-          brew trust --formula mlat/deployment/riscv64-elf-binutils@2.46.0
-          brew trust --formula mlat/deployment/riscv64-elf-gcc@16.1.0
-          brew install mlat/deployment/riscv64-elf-gcc@16.1.0
+          brew trust --formula mlat/deployment/riscv64-elf-binutils
+          brew trust --formula mlat/deployment/riscv64-elf-gcc
+          brew install --force-bottle mlat/deployment/riscv64-elf-binutils
+          brew install --force-bottle mlat/deployment/riscv64-elf-gcc
       - name: Rebuild the deployed contract from clean source
         run: |
-          GCC_PREFIX="$(brew --prefix mlat/deployment/riscv64-elf-gcc@16.1.0)"
-          BINUTILS_PREFIX="$(brew --prefix mlat/deployment/riscv64-elf-binutils@2.46.0)"
+          GCC_PREFIX="$(brew --prefix mlat/deployment/riscv64-elf-gcc)"
+          BINUTILS_PREFIX="$(brew --prefix mlat/deployment/riscv64-elf-binutils)"
           export CC_riscv64imac_unknown_none_elf="${GCC_PREFIX}/bin/riscv64-elf-gcc"
           export AR_riscv64imac_unknown_none_elf="${BINUTILS_PREFIX}/bin/riscv64-elf-ar"
           test "$("${CC_riscv64imac_unknown_none_elf}" -dumpfullversion)" = "16.1.0"
