@@ -29,7 +29,7 @@ validated by external users.
 | Operator frontend | PARTIAL | The shell starts on the Receiver Registry, keeps the selected receiver visible before owner actions, excludes malformed Registry identities from MLAT, preserves aircraft-receiver return context, and uses the SDK for lifecycle actions; 24 unit tests, type checking, a 17-route Node 22 build, and all 13 browser checks pass in public CI | Complete a funded wallet-signed browser run |
 | Review evidence for current source | COMPLETE for `e92a341` | `evidence/registry-v2-review-2026-09-18-v2-final` is bound to commit `e92a341` and tree `adf6401`; it includes 16 stages, 57 conformance cases, exact binary hashes, 13 clean browser checks, and the successful public CI run/job/artifact identifiers | Saved CI artifacts have a recorded 18 October 2026 expiry; this is not cleanup-release provenance. Independent security review remains external to repository evidence |
 | Pilot materials | PARTIAL | Browser workflow, readiness gate, owner/coordinator tasks, feedback form, evidence template, proposal, and recruitment research exist | Consent materials, a maintainer wallet rehearsal, recruitment, and observed sessions remain |
-| Security/release baseline | PARTIAL | CodeQL, dependency review, SBOM, attestations, locked dependencies, MIT license, protected general release, and protected provenance-backed SDK release workflows exist; critical/high frontend npm advisories were cleared by pinning `next@16.4.6` and `sharp@0.35.6` | npm scope and first package release need maintainer approval; package lookup is 404; workflows need a public green run after the dependency fix is pushed; PR #10 is closed and replaced by PR #11; 14 remote CodeQL alerts await a public rescan after local risk reduction; independent audit is absent; low `elliptic` advisories remain documented |
+| Security/release baseline | PARTIAL | CodeQL, dependency review, SBOM, attestations, locked dependencies, MIT license, protected general release, and protected provenance-backed SDK release workflows exist; critical/high frontend npm advisories were cleared by pinning `next@16.4.6` and `sharp@0.35.6`; all PR #11 checks are green, including exact binary provenance and CodeQL | npm scope and first package release need maintainer approval; package lookup is 404; PR #10 is closed and replaced by PR #11; 13 remote CodeQL alerts remain on `main` after rescan; independent audit is absent; low `elliptic` advisories remain documented |
 | Product demand | MISSING | No customer, partner, participant, revenue, or adoption evidence is claimed; see the [product analysis](product/product-reality-and-economics-2026-11-29.md) | Recruit and run the precommitted product-validation pilot; do not claim monetization before a signed design partner |
 
 ## Verification on this tree
@@ -99,15 +99,15 @@ not release evidence. Cleanup-local results are recorded in the
   approvals from the current and recipient owners.
 - The immutable deployment bundle needs a GitHub CI record, a release-time live
   recheck, and independent review attesting the exact deployed binary hashes.
-  The cleanup branch patches the toolchain install conflict but still needs a
-  public green rerun.
+  PR #11 now supplies a green public provenance run and attestation; the bundle
+  still lacks the GitHub CI record field and independent review.
 - The first npm release needs ownership of the `aircraft-malt` npm scope and a
   maintainer-approved `npm-release` environment run; see the
   [wallet/npm plan](release/wallet-npm-plan.md).
 - PR #10 was closed with a disposition comment and replaced by
   [PR #11](https://github.com/Jeremicarose/AIRCRAFT-MALT/pull/11); see the
-  [disposition](release/pr-10-disposition.md). PR #11 must pass public CI before
-  any merge decision.
+  [disposition](release/pr-10-disposition.md). PR #11 passes public CI; no merge
+  has been performed.
 - A physical MLAT trial needs at least four receivers on qualified common clocks
   plus aligned independent aircraft reference data.
 - Product validation needs consenting receiver operators and network

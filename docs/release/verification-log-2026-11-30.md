@@ -95,8 +95,22 @@ suite passes: **205 passed**.
 `reference/mlat/frontend/AGENTS.md` remains unchanged. The Next.js testing guide
 in `node_modules/next/dist/docs/` was consulted before frontend changes.
 
+## Public CI result
+
+All checks on [PR #11](https://github.com/Jeremicarose/AIRCRAFT-MALT/pull/11)
+are green at `4eb3c5f`: 20 pass, 2 skipped by workflow conditions, 0 failures.
+Passing checks include `CodeQL`, `deployed-binary-provenance` (with attestation
+and exact-byte comparison), `Repository CI` jobs, all three CodeQL language
+analyses, dependency review, and source SBOM.
+
+The remote default-branch alert list now has 13 open alerts, down from 14 after
+the public rescan. The PR has no new alerts in changed code. The remaining open
+alerts belong to `main` until PR #11 is merged, and several are documented
+intentional public-artifact writers awaiting disposition rather than source
+changes.
+
 ## Not performed
 
 No wallet connection or signature, transaction broadcast, npm scope claim or
 publish, deployment, reviewer/customer contact, or DAO proposal filing was
-performed. Public CI green status is pending the repush of the dependency fix.
+performed.
