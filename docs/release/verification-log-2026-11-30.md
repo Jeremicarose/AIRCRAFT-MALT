@@ -51,6 +51,17 @@ local tap, pins GCC's binutils dependency to the same tap, and installs with
 `brew install --force-bottle`. This avoids both the previous unversioned
 binutils 2.47 link conflict and the source-build failure.
 
+The first bottle-based public run (`46363519240`) then passed toolchain install
+and rebuild but failed the byte comparison. Local inspection showed the
+deployed binary embeds 14 absolute Cargo-registry paths under
+`/Users/jeremicarose`; the macOS runner embeds `/Users/runner` instead. The
+rebuild step now sets
+`RUSTFLAGS="--remap-path-prefix=${HOME}=/Users/jeremicarose"` so runner paths
+are remapped to the canonical prefix. A local experiment confirmed that
+remapping in the opposite direction changes the SHA, while the no-op remap on
+this machine still yields `087a8b19…ce0465`. The byte check now prints both
+expected and actual hashes for future diagnosis.
+
 ## Re-verification after fix
 
 | Check | Command | Result |
