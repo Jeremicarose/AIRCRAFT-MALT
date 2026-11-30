@@ -98,15 +98,57 @@ jobs:
         env:
           HOMEBREW_NO_AUTO_UPDATE: 1
         run: |
-          brew version-install riscv64-elf-binutils@2.46.0
-          brew version-install riscv64-elf-gcc@16.1.0
+          # `brew extract` strips the bottle stanza and renames the formula,
+          # which forces a fragile source build of GCC on CI. The deployed
+          # binary was produced by the published homebrew-core bottles for
+          # binutils 2.46.0 and GCC 16.1.0, so pin those exact formula
+          # revisions (bottle stanzas intact) in one local tap and pour the
+          # bottles. Rewriting GCC's dependency prevents an unversioned
+          # binutils 2.47 from being linked over the pinned 2.46.0.
+          brew tap-new --no-git mlat/deployment
+          TAP_DIR="$(brew --repository mlat/deployment)/Formula"
+          curl -fsSL \
+            https://raw.githubusercontent.com/Homebrew/homebrew-core/41e1592/Formula/r/riscv64-elf-binutils.rb \
+            -o "${TAP_DIR}/riscv64-elf-binutils.rb"
+          curl -fsSL \
+            https://raw.githubusercontent.com/Homebrew/homebrew-core/09710d2/Formula/r/riscv64-elf-gcc.rb \
+            -o "${TAP_DIR}/riscv64-elf-gcc.rb"
+          printf '%s\n' \
+            'ab1f3d9c56edf870be01bebc5c8345f544599ad529d2e679a02a568b8ccd3ad4  riscv64-elf-binutils.rb' \
+            '54506f2876a1a6865fed3b9fc76f78a96c2497705f61a73297003ee450e45f20  riscv64-elf-gcc.rb' \
+            | (cd "${TAP_DIR}" && shasum -a 256 -c -)
+          python3 - "${TAP_DIR}/riscv64-elf-gcc.rb" <<'PY'
+          from pathlib import Path
+          import sys
+
+          path = Path(sys.argv[1])
+          source = path.read_text(encoding="utf-8")
+          old = 'depends_on "riscv64-elf-binutils"'
+          new = 'depends_on "mlat/deployment/riscv64-elf-binutils"'
+          if old not in source:
+              raise SystemExit("GCC formula no longer has the expected binutils dependency")
+          path.write_text(source.replace(old, new), encoding="utf-8")
+          PY
+          brew trust --formula mlat/deployment/riscv64-elf-binutils
+          brew trust --formula mlat/deployment/riscv64-elf-gcc
+          brew install --force-bottle mlat/deployment/riscv64-elf-binutils
+          brew install --force-bottle mlat/deployment/riscv64-elf-gcc
       - name: Rebuild the deployed contract from clean source
         run: |
-          GCC_PREFIX="$(brew --prefix riscv64-elf-gcc@16.1.0)"
-          BINUTILS_PREFIX="$(brew --prefix riscv64-elf-binutils@2.46.0)"
+          GCC_PREFIX="$(brew --prefix mlat/deployment/riscv64-elf-gcc)"
+          BINUTILS_PREFIX="$(brew --prefix mlat/deployment/riscv64-elf-binutils)"
           export CC_riscv64imac_unknown_none_elf="${GCC_PREFIX}/bin/riscv64-elf-gcc"
           export AR_riscv64imac_unknown_none_elf="${BINUTILS_PREFIX}/bin/riscv64-elf-ar"
+          # The deployed binary embeds absolute paths to the maintainer's
+          # Cargo registry under /Users/jeremicarose. Remap the runner home
+          # to that canonical prefix so the rebuilt bytes are identical;
+          # without this the SHA differs only by embedded path strings.
+          export RUSTFLAGS="--remap-path-prefix=${HOME}=/Users/jeremicarose"
           test "$("${CC_riscv64imac_unknown_none_elf}" -dumpfullversion)" = "16.1.0"
+          AS_PATH="$("${CC_riscv64imac_unknown_none_elf}" -print-prog-name=as)"
+          python3 -c 'from pathlib import Path; import sys; assert Path(sys.argv[1]).resolve() == Path(sys.argv[2]).resolve()' \
+            "${AS_PATH}" "${BINUTILS_PREFIX}/bin/riscv64-elf-as"
+          "${AS_PATH}" --version
           "${BINUTILS_PREFIX}/bin/riscv64-elf-ld" --version
           rustc -vV
           cargo -V
@@ -116,6 +158,7 @@ jobs:
         run: |
           BINARY="target/riscv64imac-unknown-none-elf/release/receiver-registry"
           ACTUAL_SHA256="$(shasum -a 256 "${BINARY}" | awk '{print $1}')"
+          printf 'expected: %s\nactual:   %s\n' "${EXPECTED_RECEIVER_REGISTRY_SHA256}" "${ACTUAL_SHA256}"
           test "${ACTUAL_SHA256}" = "${EXPECTED_RECEIVER_REGISTRY_SHA256}"
           printf '%s  %s\n' "${ACTUAL_SHA256}" "${BINARY}" > receiver-registry.sha256
       - name: Attest exact deployed-binary rebuild

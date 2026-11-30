@@ -465,12 +465,12 @@ class ProductionMLATSystem(BaseMLATRuntime[ReceiverPosition, SignalObservation])
             # Store in database
             await self._store_position(group.message, position, group=group)
 
-            # Log success
+            # Log operational success without aircraft identity or coordinates,
+            # which are sensitive operational data.
             logger.info(
-                f"✈️  Aircraft {group.message[:8]}: "
-                f"{position.latitude:.4f}°, {position.longitude:.4f}°, "
-                f"{position.altitude:.0f}m "
-                f"(±{position.uncertainty:.0f}m, {position.num_receivers} rcv)"
+                "MLAT solve succeeded: ±%.0fm, %d receivers",
+                position.uncertainty,
+                position.num_receivers,
             )
         else:
             self.stats["failed_solves"] += 1

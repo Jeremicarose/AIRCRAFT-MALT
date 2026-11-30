@@ -76,6 +76,7 @@ def main() -> int:
                 "correlation_time_span_s": row_value(position, "correlation_time_span_s", 0.0),
                 "created_at": row_value(position, "created_at", None),
             }
+            # codeql[py/clear-text-storage-sensitive-data] Explicit opt-in benchmark export of already-authorized position data.
             handle.write(json.dumps(record, sort_keys=True) + "\n")
 
     print(f"Exported {len(positions)} position records to {output_path}")

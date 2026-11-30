@@ -441,16 +441,14 @@ class CKBPeerDiscovery:
         # Check coordinates
         if not (-90 <= receiver.latitude <= 90):
             logger.info(
-                "Skipping receiver %s: invalid latitude=%s",
+                "Skipping receiver %s: invalid latitude",
                 receiver.receiver_id,
-                receiver.latitude,
             )
             return False
         if not (-180 <= receiver.longitude <= 180):
             logger.info(
-                "Skipping receiver %s: invalid longitude=%s",
+                "Skipping receiver %s: invalid longitude",
                 receiver.receiver_id,
-                receiver.longitude,
             )
             return False
 
