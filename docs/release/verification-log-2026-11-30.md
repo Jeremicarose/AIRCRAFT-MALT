@@ -62,6 +62,13 @@ remapping in the opposite direction changes the SHA, while the no-op remap on
 this machine still yields `087a8b19…ce0465`. The byte check now prints both
 expected and actual hashes for future diagnosis.
 
+A second public `Repository CI` run (`46363525940`) failed one structural test:
+`tests/test_release_readiness.py` asserted the old versioned formula names
+(`riscv64-elf-binutils@2.46.0`, `riscv64-elf-gcc@16.1.0`) that the bottle-based
+install no longer uses. The test now asserts the pinned formula revisions, the
+`--force-bottle` installs, and the path remap instead. The full local Python
+suite passes: **205 passed**.
+
 ## Re-verification after fix
 
 | Check | Command | Result |

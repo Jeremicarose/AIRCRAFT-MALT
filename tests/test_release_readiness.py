@@ -38,8 +38,11 @@ def test_registry_ci_attests_the_exact_deployed_binary_from_pinned_toolchain():
     provenance = workflow_job(workflow, "deployed-binary-provenance")
 
     assert "runs-on: macos-15-intel" in provenance
-    assert "riscv64-elf-binutils@2.46.0" in provenance
-    assert "riscv64-elf-gcc@16.1.0" in provenance
+    assert "41e1592/Formula/r/riscv64-elf-binutils.rb" in provenance
+    assert "09710d2/Formula/r/riscv64-elf-gcc.rb" in provenance
+    assert "brew install --force-bottle mlat/deployment/riscv64-elf-binutils" in provenance
+    assert "brew install --force-bottle mlat/deployment/riscv64-elf-gcc" in provenance
+    assert "--remap-path-prefix=${HOME}=/Users/jeremicarose" in provenance
     assert "087a8b19ca99170d8d1e8c018b749259ce067ad3cb1cc8cef3b4a490ccae0465" in provenance
     assert "make clean" in provenance
     assert provenance.index("make clean") < provenance.index("make build")
